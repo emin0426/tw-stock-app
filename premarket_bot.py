@@ -853,6 +853,171 @@ def push_line_message(text, dry_run=False):
         return False
 
 
+
+
+# ==========================================
+# 同步更新 daily_cache/market_margin.json（供深色 PWA 晚間 21:15 與清晨 05:30 取得最新資券）
+# ==========================================
+def refresh_market_margin_json():
+    """直接以證交所官方 FMTQIK + MI_MARGN 更新 daily_cache/market_margin.json，解決 15:35 證交所尚未公布當日資券的問題"""
+    try:
+        now_tw = datetime.now(TW_TZ)
+        today_d = now_tw.date()
+        # 抓近 3 個月 FMTQIK 加權指數
+        months = []
+        y, m = today_d.year, today_d.month
+        for _ in range(3):
+            months.append(f"{y:04d}{m:02d}01")
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        rows_by_date = {}
+        for ym01 in reversed(months):
+            try:
+                raw = _http_get_text(f"https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={ym01}&response=json")
+                payload = json.loads(raw)
+                if payload.get("stat") != "OK" or not payload.get("data"):
+                    continue
+                fields = [str(f).strip() for f in payload.get("fields", [])]
+                idx_c = next((i for i, f in enumerate(fields) if "加權股價指數" in f or "指數" in f), 4)
+                for r in payload["data"]:
+                    parts = str(r[0]).strip().split("/")
+                    if len(parts) != 3:
+                        continue
+                    d_obj = date(int(parts[0]) + 1911, int(parts[1]), int(parts[2]))
+                    c_val = _parse_num(r[idx_c])
+                    if c_val > 0:
+                        d_iso = d_obj.strftime("%Y-%m-%d")
+                        rows_by_date[d_iso] = {"date": d_iso, "yyyymmdd": d_obj.strftime("%Y%m%d"), "close": round(c_val, 2)}
+            except Exception:
+                continue
+
+        taiex_rows = [rows_by_date[k] for k in sorted(rows_by_date.keys())]
+        if len(taiex_rows) < 2:
+            print("⚠️ refresh_market_margin_json: 無法取得 FMTQIK 加權指數")
+            return False
+
+        # 往前查最近最多 5 個已公布 MI_MARGN 的交易日
+        valid_days = []
+        for r in reversed(taiex_rows[-10:]):
+            d_str = r["yyyymmdd"]
+            try:
+                raw_m = _http_get_text(f"https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?date={d_str}&selectType=ALL&response=json")
+                pm_json = json.loads(raw_m)
+                if pm_json.get("stat") != "OK":
+                    continue
+                for tbl in pm_json.get("tables", []):
+                    rows_d = tbl.get("data", [])
+                    fields = [str(f).strip() for f in tbl.get("fields", [])]
+                    if any("融資金額" in str(x[0]) for x in rows_d[:5]):
+                        ip = next((i for i, f in enumerate(fields) if "前日餘額" in f), 4)
+                        ic = next((i for i, f in enumerate(fields) if "今日餘額" in f), 5)
+                        summ = {"margin_amt_yi": 0.0, "margin_amt_chg_yi": 0.0, "short_lots": 0, "short_lots_chg": 0}
+                        for x in rows_d:
+                            if len(x) <= max(ip, ic):
+                                continue
+                            lbl = str(x[0]).strip()
+                            vp, vc = _parse_num(x[ip]), _parse_num(x[ic])
+                            if "融資金額" in lbl:
+                                summ["margin_amt_yi"] = round(vc / 100000.0, 2)
+                                summ["margin_amt_chg_yi"] = round((vc - vp) / 100000.0, 2)
+                            elif "融券" in lbl and "交易單位" in lbl:
+                                summ["short_lots"] = int(round(vc))
+                                summ["short_lots_chg"] = int(round(vc - vp))
+                        if summ["margin_amt_yi"] > 0:
+                            valid_days.append((d_str, summ))
+                            break
+                if len(valid_days) >= 5:
+                    break
+            except Exception:
+                continue
+
+        if not valid_days:
+            print("⚠️ refresh_market_margin_json: 尚未查到已公布的 MI_MARGN 資券資料")
+            return False
+
+        ld, ls = valid_days[0]
+        margin_date = f"{ld[:4]}-{ld[4:6]}-{ld[6:8]}"
+        idx = len(taiex_rows) - 1
+        for k in range(len(taiex_rows) - 1, -1, -1):
+            if taiex_rows[k]["date"] <= margin_date:
+                idx = k
+                break
+        if idx < 1:
+            idx = len(taiex_rows) - 1
+
+        c_now, c_prev = taiex_rows[idx]["close"], taiex_rows[idx - 1]["close"]
+        t_1d = round((c_now / c_prev - 1.0) * 100.0, 2) if c_prev > 0 else 0.0
+        c_5 = taiex_rows[max(0, idx - 5)]["close"]
+        t_5d = round((c_now / c_5 - 1.0) * 100.0, 2) if c_5 > 0 else t_1d
+        win20 = [x["close"] for x in taiex_rows[max(0, idx - 19): idx + 1]]
+        ma20 = sum(win20) / len(win20) if win20 else c_now
+        t_bias = round((c_now / ma20 - 1.0) * 100.0, 2) if ma20 > 0 else 0.0
+
+        amt_yi, d1_yi = ls["margin_amt_yi"], ls["margin_amt_chg_yi"]
+        d5_yi = round(sum(x[1]["margin_amt_chg_yi"] for x in valid_days), 2)
+        s_curr, s_d1 = ls["short_lots"], ls["short_lots_chg"]
+        s_d5 = int(sum(x[1]["short_lots_chg"] for x in valid_days))
+
+        is_knife = (t_1d <= -0.5 or t_5d <= -1.5) and (d1_yi >= 15.0 or (d1_yi > 0 and d5_yi >= 30.0))
+        is_chase = (((t_bias >= 2.5 or t_5d >= 1.5) and (d1_yi >= 25.0 or (d1_yi > 0 and d5_yi >= 60.0))) or (t_1d >= 1.5 and d1_yi >= 50.0))
+        is_bturn = (t_1d > 0.0) and (d1_yi <= 0.0) and (d1_yi <= -3.0 or d5_yi <= -20.0)
+        is_bflush = (t_1d <= -0.5 or t_bias <= 0.0 or t_5d <= -1.0) and (d1_yi <= 0.0) and (d1_yi <= -25.0 or d5_yi <= -60.0)
+        short_note = (
+            f"融券餘額 {s_curr:,} 張（單日 {s_d1:+,} 張、近5日 {s_d5:+,} 張"
+            + ("，空單增加具潛在軋空力道" if s_d5 >= 10000 else "，空單回補減壓" if s_d5 <= -10000 else "，變動平穩")
+            + "）。"
+        )
+        if is_knife:
+            lvl, badge = "OVERHEAT", "🚨 過熱警訊（大盤下跌＋融資逆勢接刀）"
+            txt = f"大盤走弱（單日 {t_1d:+.2f}% / 近5日 {t_5d:+.2f}%），但上市融資逆勢增加（單日 {d1_yi:+.2f} 億、近5日 {d5_yi:+.2f} 億，總餘額 {amt_yi:,.2f} 億），屬散戶接刀、籌碼凌亂。{short_note}"
+        elif is_chase:
+            lvl, badge = "OVERHEAT", "🚨 過熱警訊（大盤急漲／高檔＋融資暴增追價）"
+            txt = f"大盤上漲（單日 {t_1d:+.2f}% / 距月線 {t_bias:+.2f}%），上市融資單日大增（單日 {d1_yi:+.2f} 億、近5日 {d5_yi:+.2f} 億，總餘額 {amt_yi:,.2f} 億），慎防短線追價震盪。{short_note}"
+        elif is_bturn:
+            lvl, badge = "BOTTOM", "🟢 落底訊號（止跌轉強＋價漲資減）"
+            txt = f"大盤止跌回穩（單日 {t_1d:+.2f}% / 近5日 {t_5d:+.2f}%），同時融資持續退場（單日 {d1_yi:+.2f} 億、近5日 {d5_yi:+.2f} 億，總餘額 {amt_yi:,.2f} 億），呈現最健康「價漲資減」結構！{short_note}"
+        elif is_bflush:
+            lvl, badge = "BOTTOM", "🟢 落底訊號（跌深殺融資清洗浮額）"
+            txt = f"大盤回檔（單日 {t_1d:+.2f}% / 距月線 {t_bias:+.2f}%）伴隨明顯殺融資（單日 {d1_yi:+.2f} 億、近5日 {d5_yi:+.2f} 億，總餘額 {amt_yi:,.2f} 億），浮額加速出清。{short_note}"
+        else:
+            lvl = "NEUTRAL"
+            sub_lbl = "價漲資溫和增（多方跟進）" if (t_1d >= 0 and d1_yi >= 0) else "價跌資同步減（良性回檔換手）" if (t_1d < 0 and d1_yi < 0) else "多空平衡整理"
+            badge = f"⚖️ 溫和常態（{sub_lbl}）"
+            txt = f"大盤收盤變動 {t_1d:+.2f}%（近5日 {t_5d:+.2f}%、距月線 {t_bias:+.2f}%），融資餘額 {amt_yi:,.2f} 億元（單日 {d1_yi:+.2f} 億、近5日 {d5_yi:+.2f} 億），屬常態籌碼換手格局。{short_note}"
+
+        out_mm = {
+            "available": True,
+            "signal_level": lvl,
+            "signal_badge": badge,
+            "summary_text": txt,
+            "taiex_date": taiex_rows[idx]["date"],
+            "margin_date": margin_date,
+            "taiex_close": c_now,
+            "taiex_chg_1d": t_1d,
+            "taiex_chg_5d": t_5d,
+            "taiex_bias_20ma": t_bias,
+            "curr_amt_yi": amt_yi,
+            "chg_1d_yi": d1_yi,
+            "chg_5d_yi": d5_yi,
+            "short_curr": s_curr,
+            "short_chg_1d": s_d1,
+            "short_chg_5d": s_d5,
+            "days_counted": len(valid_days),
+            "generated_at": now_tw.strftime("%Y-%m-%d %H:%M"),
+        }
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        mm_path = os.path.join(CACHE_DIR, "market_margin.json")
+        with open(mm_path, "w", encoding="utf-8") as f:
+            json.dump(out_mm, f, ensure_ascii=False, indent=2)
+        print(f"✅ 已同步更新 daily_cache/market_margin.json（資券日 {margin_date}｜{badge}）！")
+        return True
+    except Exception as ex:
+        print(f"⚠️ refresh_market_margin_json 發生異常：{ex}")
+        return False
+
+
 def detect_auto_stage(now_tw: datetime):
     hm = (now_tw.hour, now_tw.minute)
     if hm < (7, 30):
@@ -866,7 +1031,7 @@ def detect_auto_stage(now_tw: datetime):
 
 def main():
     parser = argparse.ArgumentParser(description="台股選股雷達 — 盤前自動分析與 LINE 推播機器人")
-    parser.add_argument("--stage", choices=["0530", "0815", "0848", "0858", "auto"], default="auto")
+    parser.add_argument("--stage", choices=["0530", "0815", "0848", "0858", "margin", "auto"], default="auto")
     parser.add_argument("--push-line", action="store_true", help="啟用 LINE Messaging API 推播（0530 固定靜默不推播）")
     parser.add_argument("--dry-run", action="store_true", help="測試模式：印出 LINE 推播內容但不實際發送")
     parser.add_argument("--force", action="store_true", help="忽略休市日防呆強制執行（測試用）")
@@ -884,8 +1049,11 @@ def main():
     stage = detect_auto_stage(now_tw) if args.stage == "auto" else args.stage
     st = load_or_init_state(today_iso)
 
-    if stage == "0530":
+    if stage == "margin":
+        refresh_market_margin_json()
+    elif stage == "0530":
         run_stage_0530(st, today_d)
+        refresh_market_margin_json()
         # 05:30 固定靜默存檔，不推播
     elif stage == "0815":
         st = run_stage_0815(st, today_d)

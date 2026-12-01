@@ -506,7 +506,21 @@
 
     try {
       const savedWatch = localStorage.getItem("tw_radar_watchlist");
-      if (savedWatch) state.watchlist = JSON.parse(savedWatch);
+      if (savedWatch) {
+        const parsed = JSON.parse(savedWatch);
+        let healed = false;
+        state.watchlist = parsed.map(item => {
+          const c = String(item["股票代碼"] || "");
+          if (/^\d{4}O$/.test(c)) {
+            healed = true;
+            return { ...item, "股票代碼": c.slice(0, 4) };
+          }
+          return item;
+        });
+        if (healed) {
+          try { localStorage.setItem("tw_radar_watchlist", JSON.stringify(state.watchlist)); } catch (e) {}
+        }
+      }
       const savedUrl = localStorage.getItem("tw_radar_streamlit_url");
       if (savedUrl) state.streamlitUrl = savedUrl;
     } catch (e) {}

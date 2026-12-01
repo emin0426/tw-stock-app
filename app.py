@@ -1156,7 +1156,7 @@ def resolve_user_queries(query_str):
     seen = set()
     for tk_in in tokens:
         found = None
-        clean_in = tk_in.upper().replace(".TW", "").replace(".TWO", "")
+        clean_in = tk_in.upper().replace(".TWO", "").replace(".TW", "")
         if clean_in.isdigit():
             for suffix in (".TW", ".TWO"):
                 sym = f"{clean_in}{suffix}"
@@ -1169,12 +1169,12 @@ def resolve_user_queries(query_str):
         else:
             for sym, (name, m_lbl) in all_map.items():
                 if name == tk_in:
-                    found = (sym, sym.replace(".TW", "").replace(".TWO", ""), name, m_lbl)
+                    found = (sym, sym.replace(".TWO", "").replace(".TW", ""), name, m_lbl)
                     break
             if not found:
                 for sym, (name, m_lbl) in all_map.items():
                     if tk_in in name:
-                        found = (sym, sym.replace(".TW", "").replace(".TWO", ""), name, m_lbl)
+                        found = (sym, sym.replace(".TWO", "").replace(".TW", ""), name, m_lbl)
                         break
 
         if found and found[0] not in seen:
@@ -1591,7 +1591,7 @@ def run_shared_market_scan_cached(mode_choice, period_key, param_items_tuple):
                 valid_cnt += 1
                 status, res = evaluate_single_stock(sub_df, scan_params, force_report=False)
                 if status in ("FULL", "NEAR") and res:
-                    code = sym.replace(".TW", "").replace(".TWO", "")
+                    code = sym.replace(".TWO", "").replace(".TW", "")
                     name, m_lbl = stock_dict.get(sym, ("", market_title))
                     row = {"股票代碼": code, "股票名稱": name, "市場別": m_lbl}
                     row.update(res)

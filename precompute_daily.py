@@ -142,6 +142,18 @@ def run_precompute():
                 suf = ".TW" if "上市" in row.get("市場別", "") else ".TWO"
                 tracked_syms[code] = (f"{code}{suf}", row["股票名稱"], row.get("_chart_30d"))
 
+    # 自動修復先前上櫃股代號尾端誤留 "O" (如 5478O -> 5478) 的舊追蹤紀錄
+    cleaned_hist = {}
+    for old_code, old_entry in list(hist_map.items()):
+        fixed_code = old_code[:-1] if (len(old_code) == 5 and old_code.endswith("O") and old_code[:-1].isdigit()) else old_code
+        old_sym = old_entry.get("yf_sym", f"{fixed_code}.TWO" if fixed_code != old_code else f"{fixed_code}.TW")
+        if old_sym.startswith(old_code) and fixed_code != old_code:
+            old_sym = f"{fixed_code}.TWO"
+        old_entry["yf_sym"] = old_sym
+        if fixed_code not in cleaned_hist:
+            cleaned_hist[fixed_code] = old_entry
+    hist_map = cleaned_hist
+
     for old_code, old_entry in list(hist_map.items()):
         if old_code not in tracked_syms and len(tracked_syms) < 120:
             tracked_syms[old_code] = (old_entry.get("yf_sym", f"{old_code}.TW"), old_entry.get("name", ""), None)
