@@ -2,26 +2,29 @@ name: 每日盤前自動分析與 LINE 推播 (Phase 1)
 
 on:
   schedule:
-    # 05:30 台灣時間 = 前一日 21:30 UTC（週日～週四晚上 = 台灣週一～週五清晨 05:30）
+    # 05:30 台灣時間 = 前一日 21:30 UTC（週日～週四晚上 = 台灣週一～週五清晨 05:30；同步更新大盤資券快取）
     - cron: '30 21 * * 0-4'
-    # 08:07 台灣時間 = 當日 00:07 UTC（刻意提早避開 UTC 00:15 全球尖峰，確保約 08:15 前後送達）
+    # 08:07 台灣時間 = 當日 00:07 UTC（避開 UTC 00:15 全球尖峰，確保約 08:15 前後送達 LINE）
     - cron: '7 0 * * 1-5'
+    # 21:15 台灣時間 = 當日 13:15 UTC（證交所晚間資券正式公告後，自動補更新當日大盤資券快取）
+    - cron: '15 13 * * 1-5'
   workflow_dispatch:
     inputs:
       stage:
-        description: '手動測試階段 (0530 / 0815 / 0858 / auto)'
+        description: '手動執行階段 (0530 / 0815 / margin / 0858 / auto)'
         required: true
-        default: '0815'
+        default: 'margin'
         type: choice
         options:
+          - 'margin'
           - '0530'
           - '0815'
           - '0858'
           - 'auto'
       push_line:
-        description: '是否同步發送 LINE 推播（需先於 Repository Secrets 設定 Token 與 User ID）'
+        description: '是否同步發送 LINE 推播（僅 0815 有效）'
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -44,7 +47,7 @@ jobs:
           pip install --upgrade pip
           pip install yfinance pandas numpy
 
-      - name: 執行盤前分析引擎並更新 premarket_daily.json
+      - name: 執行盤前分析或晚間大盤資券同步
         env:
           LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
           LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
@@ -57,23 +60,21 @@ jobs:
             fi
             python premarket_bot.py --stage "$STAGE" $PUSH_FLAG --force
           elif [ "${{ github.event.schedule }}" = "30 21 * * 0-4" ]; then
-            # 05:30 固定靜默存檔，不推播
             python premarket_bot.py --stage 0530
+          elif [ "${{ github.event.schedule }}" = "15 13 * * 1-5" ]; then
+            python premarket_bot.py --stage margin
           else
-            # 08:15 固定執行 0815 並強制推播（即使 GitHub 排隊延遲超過 08:40 也不會漏發）
             python premarket_bot.py --stage 0815 --push-line
           fi
 
-      - name: 推送最新 daily_cache/premarket_daily.json 回 GitHub
+      - name: 推送最新盤前與大盤資券快取回 GitHub
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          if [ -f daily_cache/premarket_daily.json ]; then
-            git add daily_cache/premarket_daily.json
-            if ! git diff --cached --quiet; then
-              git commit -m "chore: 自動更新盤前分析看板 premarket_daily.json"
-              git push
-            else
-              echo "premarket_daily.json 無變動，略過 commit。"
-            fi
+          git add daily_cache/premarket_daily.json daily_cache/market_margin.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: 自動更新盤前簡報與大盤資券快取"
+            git push
+          else
+            echo "快取無變動，略過 commit。"
           fi
