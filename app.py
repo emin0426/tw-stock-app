@@ -27,6 +27,15 @@ import pandas as pd
 import yfinance as yf
 import streamlit as st
 import altair as alt
+
+try:
+    from core.streamlit_fundamental_panel import (
+        render_fundamental_sidebar,
+        render_fundamental_analysis_tab,
+    )
+    _HAS_FUNDAMENTAL_CORE = True
+except Exception:
+    _HAS_FUNDAMENTAL_CORE = False
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
@@ -2076,6 +2085,22 @@ def render_mobile_stock_card(row):
                 row.get("突破紅K低點(停損參考)"),
                 mark_date=row.get("資料日期"),
             )
+    if _HAS_FUNDAMENTAL_CORE:
+        code_btn = str(row.get("股票代碼", "")).strip()
+        name_btn = str(row.get("股票名稱", "")).strip()
+        # 收集最近看過的標的供深度基本面快速切換列使用
+        recent_cands = st.session_state.setdefault("_fund_recent_candidates", [])
+        if code_btn and all(x[0] != code_btn for x in recent_cands):
+            recent_cands.insert(0, (code_btn, name_btn))
+            del recent_cands[8:]
+        if st.button(
+            f"🔬 深度基本面 / 動態集保 / AI 訂單：{code_btn} {name_btn}",
+            key=f"jump_fund_{code_btn}_{row.get('資料日期','')}_{id(row)}",
+            use_container_width=True,
+        ):
+            st.session_state["fund_query"] = code_btn
+            st.session_state["fund_autorun"] = True
+            st.toast(f"已載入 {code_btn} {name_btn}！請點擊上方「🔬 深度基本面與籌碼」分頁查看 3 大報表與 AI 解讀。", icon="🔬")
 
 
 # ==========================================
@@ -2201,7 +2226,14 @@ params = {
     "min_amount_wan": float(min_amount_wan), "vol_ratio": float(vol_ratio), "upper_shadow_ratio": float(upper_shadow),
 }
 
-tab1, tab2, tab3 = st.tabs(["🩺 個股即時健檢", "🚀 全市場選股", "💼 持倉移動停利/停損"])
+_fund_cfg = render_fundamental_sidebar() if _HAS_FUNDAMENTAL_CORE else None
+
+tab1, tab2, tab3, tab4 = st.tabs([
+    "🩺 個股即時健檢",
+    "🚀 全市場選股",
+    "💼 持倉移動停利/停損",
+    "🔬 深度基本面與籌碼",
+])
 
 # ---------- 分頁 1：手動輸入個股即時健檢 ----------
 with tab1:
@@ -2473,3 +2505,14 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+
+# ---------- 分頁 4：🔬 個股深度基本面與籌碼分析（3 子分頁：總覽估值 / 動態集保 / AI 訂單能見度） ----------
+with tab4:
+    if _HAS_FUNDAMENTAL_CORE and _fund_cfg is not None:
+        render_fundamental_analysis_tab(
+            cfg=_fund_cfg,
+            quick_candidates=st.session_state.get("_fund_recent_candidates", []),
+        )
+    else:
+        st.warning("尚未偵測到 `core/` 共用核心模組，請確認已將 `core/` 資料夾上傳至專案根目錄。")

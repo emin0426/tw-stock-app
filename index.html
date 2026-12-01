@@ -350,8 +350,9 @@
       </div>
       <div id="modalBody" class="overflow-y-auto px-5 py-4 space-y-3.5 text-xs"></div>
       <div class="px-4 py-3 border-t border-slate-800 flex gap-2">
-        <button id="btnOpenChart" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs active:scale-95 transition">📈 價量圖表</button>
-        <button id="btnSendToCalc" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs active:scale-95 transition">套入停損試算器</button>
+        <button id="btnOpenChart" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs active:scale-95 transition">📈 價量</button>
+        <button id="btnOpenFund" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs active:scale-95 transition">🔬 基本面/集保</button>
+        <button id="btnSendToCalc" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs active:scale-95 transition">停損試算</button>
         <button id="btnModalStar" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs active:scale-95 transition">☆ 加入自選</button>
       </div>
     </div>
@@ -1421,6 +1422,19 @@
 
     document.getElementById("btnOpenChart").addEventListener("click", () => {
       if (state.selectedStock) openPriceVolumeChart(state.selectedStock);
+    });
+    document.getElementById("btnOpenFund").addEventListener("click", () => {
+      if (!state.selectedStock) return;
+      const code = state.selectedStock["股票代碼"];
+      const baseUrl = (state.streamlitUrl || document.getElementById("streamlitUrlInput").value || "").trim();
+      if (!baseUrl || !baseUrl.startsWith("http")) {
+        closeDetailModal();
+        switchTab("tools");
+        showToast("請先在下方貼上您的 Streamlit App 網址（一次設定永久記住）");
+        return;
+      }
+      const sep = baseUrl.includes("?") ? "&" : "?";
+      window.open(`${baseUrl}${sep}fundamental=${encodeURIComponent(code)}`, "_blank", "noopener,noreferrer");
     });
     document.getElementById("btnCloseChart").addEventListener("click", closePriceVolumeChart);
     document.getElementById("chartModalBackdrop").addEventListener("click", closePriceVolumeChart);

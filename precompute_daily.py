@@ -26,6 +26,13 @@ class _DummySt(types.ModuleType):
     def __exit__(self, *args): pass
     session_state = {}
     query_params = {}
+    sidebar = _DummyCtx()
+    def selectbox(self, *a, **k): return a[1][0] if len(a) > 1 and a[1] else ""
+    def checkbox(self, *a, **k): return k.get("value", False)
+    def file_uploader(self, *a, **k): return None
+    def progress(self, *a, **k): return _DummyCtx()
+    def dataframe(self, *a, **k): pass
+    def toast(self, *a, **k): pass
     def set_page_config(self, *a, **k): pass
     def markdown(self, *a, **k): pass
     def title(self, *a, **k): pass
