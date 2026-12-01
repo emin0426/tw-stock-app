@@ -924,8 +924,20 @@
         }
       }
 
-      // 2) 從每日自動更新的 watchlist_history.json 套用最新收盤價、單日漲幅、20MA、成交量與最新日期
+      // 2) 從每日自動更新的 watchlist_history.json 優先套用最新完整當日健檢報告 (latest_row)，含達標優勢、關鍵缺口、VWAP、法人與資券！
       const histEntry = state.watchlistHistory && state.watchlistHistory[code];
+      const lr = histEntry && histEntry.latest_row;
+      if (lr && (!merged["資料日期"] || (lr["資料日期"] || "") >= merged["資料日期"])) {
+        merged = {
+          ...merged,
+          ...lr,
+          _added_date: addedDate,
+          _added_price: addedPrice,
+          "突破紅K低點(停損參考)": origStop ?? lr["突破紅K低點(停損參考)"]
+        };
+      }
+
+      // 3) 若 chart 仍有更新的收盤日，再以 chart 最新收盤價、單日漲幅、20MA、成交量補齊
       const ch = histEntry && histEntry.chart;
       if (ch && Array.isArray(ch.dates) && ch.dates.length && Array.isArray(ch.close) && ch.close.length) {
         const n = ch.close.length;
@@ -996,7 +1008,7 @@
       const pctStr = `${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`;
 
       document.getElementById("modalTitle").textContent = `${row["股票代碼"]} ${row["股票名稱"]} (${row["收盤價"]}元 / ${pctStr})`;
-      document.getElementById("modalSub").textContent = `${row["市場別"]} ｜ 資料日：${row["資料日期"]} ｜ ${dr.rating_badge || ""}`;
+      document.getElementById("modalSub").textContent = `${row["市場別"]} ｜ 資料日：${row["資料日期"]}${row._added_date && row._added_date !== row["資料日期"] ? `（原加入日：${row._added_date}）` : ""} ｜ ${dr.rating_badge || ""}`;
 
       const body = document.getElementById("modalBody");
       body.innerHTML = `

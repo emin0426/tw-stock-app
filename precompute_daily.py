@@ -131,6 +131,9 @@ def run_precompute():
             hist_map = {}
 
     # 收集今日所有上榜標的（含既有的歷史追蹤代號，保留最多 120 檔避免檔案過大）
+    def _strip_internal(row_dict):
+        return {k: v for k, v in row_dict.items() if k not in ("_recent_20_prices", "_exchange", "_chart_30d")}
+
     tracked_syms = {}
     for m_key in ("top", "twse", "tpex", "emerging"):
         mp = os.path.join(cache_dir, f"{m_key}.json")
@@ -139,8 +142,9 @@ def run_precompute():
                 m_pkg = json.load(f)
             for row in m_pkg.get("full_sorted", []) + m_pkg.get("near_top", []):
                 code = row["股票代碼"]
-                suf = ".TW" if "上市" in row.get("市場別", "") else ".TWO"
-                tracked_syms[code] = (f"{code}{suf}", row["股票名稱"], row.get("_chart_30d"))
+                m_lbl = row.get("市場別", "上市股")
+                suf = ".TW" if "上市" in m_lbl else ".TWO"
+                tracked_syms[code] = (f"{code}{suf}", row["股票名稱"], m_lbl, row.get("_chart_30d"), _strip_internal(row))
 
     # 自動修復先前上櫃股代號尾端誤留 "O" (如 5478O -> 5478) 的舊追蹤紀錄
     cleaned_hist = {}
@@ -156,24 +160,40 @@ def run_precompute():
 
     for old_code, old_entry in list(hist_map.items()):
         if old_code not in tracked_syms and len(tracked_syms) < 120:
-            tracked_syms[old_code] = (old_entry.get("yf_sym", f"{old_code}.TW"), old_entry.get("name", ""), None)
+            sym = old_entry.get("yf_sym", f"{old_code}.TW")
+            m_lbl = old_entry.get("market") or ("上市股" if sym.endswith(".TW") else "上櫃股")
+            tracked_syms[old_code] = (sym, old_entry.get("name", ""), m_lbl, None, None)
 
-    need_fetch = [ (code, info[0], info[1]) for code, info in tracked_syms.items() if info[2] is None ]
-    for code, (sym, nm, chart_d) in tracked_syms.items():
+    need_fetch = [(code, info[0], info[1], info[2]) for code, info in tracked_syms.items() if info[3] is None]
+    for code, (sym, nm, m_lbl, chart_d, latest_r) in tracked_syms.items():
         if chart_d:
-            hist_map[code] = {"yf_sym": sym, "name": nm, "updated": effective_date, "chart": chart_d}
+            hist_map[code] = {
+                "yf_sym": sym,
+                "name": nm,
+                "market": m_lbl,
+                "updated": effective_date,
+                "chart": chart_d,
+                "latest_row": latest_r,
+            }
 
     if need_fetch:
-        print(f"\n📈 正在更新 {len(need_fetch)} 檔歷史曾上榜自選追蹤股之最新價量走勢...")
+        print(f"\n📈 正在更新 {len(need_fetch)} 檔歷史自選追蹤股之最新價量走勢＋完整當日籌碼健檢報告...")
         syms_to_dl = [x[1] for x in need_fetch]
+        eval_params = {
+            "fast_len": 12, "slow_len": 26, "sig_len": 9, "macd_tolerance": 3,
+            "bb_len": 20, "bb_k": 2.0, "max_pre_bw": 15.0,
+            "ma_len": 20, "ma_up_bars": 1, "max_bias20": 8.0,
+            "min_amount_wan": 2000.0, "vol_ratio": 1.5, "upper_shadow_ratio": 0.5,
+        }
+        reeval_rows = []
         try:
-            dl_data = yf.download(tickers=syms_to_dl, period="3mo", interval="1d", group_by="ticker", auto_adjust=False, threads=True, progress=False)
-            for code, sym, nm in need_fetch:
+            dl_data = yf.download(tickers=syms_to_dl, period="5mo", interval="1d", group_by="ticker", auto_adjust=False, threads=True, progress=False)
+            for code, sym, nm, m_lbl in need_fetch:
                 try:
                     sub = dl_data if len(syms_to_dl) == 1 else dl_data[sym]
                     if sub is None or sub.dropna(how="all").empty:
                         continue
-                    sub = sub.dropna(subset=["Open", "Close", "Volume"]).copy()
+                    sub = sub.dropna(subset=["Open", "High", "Low", "Close", "Volume"]).copy()
                     sub = sub[sub["Volume"] > 0]
                     if len(sub) < 5:
                         continue
@@ -183,21 +203,42 @@ def run_precompute():
                     ma20_s = c_s.rolling(20).mean()
                     vma5_s = v_s.rolling(5).mean()
                     n_p = min(30, len(sub))
+                    chart_obj = {
+                        "dates": [dt.strftime("%Y-%m-%d") if hasattr(dt, "strftime") else str(dt)[:10] for dt in sub.index[-n_p:]],
+                        "close": [round(float(x), 2) for x in c_s.iloc[-n_p:]],
+                        "ma20": [round(float(x), 2) if not pd.isna(x) else None for x in ma20_s.iloc[-n_p:]],
+                        "vol": [int(round(float(x))) for x in v_s.iloc[-n_p:]],
+                        "vol_ma5": [int(round(float(x))) if not pd.isna(x) else None for x in vma5_s.iloc[-n_p:]],
+                        "up": [bool(float(c) >= float(o)) for c, o in zip(c_s.iloc[-n_p:], o_s.iloc[-n_p:])],
+                    }
                     hist_map[code] = {
                         "yf_sym": sym,
                         "name": nm,
+                        "market": m_lbl,
                         "updated": effective_date,
-                        "chart": {
-                            "dates": [dt.strftime("%Y-%m-%d") if hasattr(dt, "strftime") else str(dt)[:10] for dt in sub.index[-n_p:]],
-                            "close": [round(float(x), 2) for x in c_s.iloc[-n_p:]],
-                            "ma20": [round(float(x), 2) if not pd.isna(x) else None for x in ma20_s.iloc[-n_p:]],
-                            "vol": [int(round(float(x))) for x in v_s.iloc[-n_p:]],
-                            "vol_ma5": [int(round(float(x))) if not pd.isna(x) else None for x in vma5_s.iloc[-n_p:]],
-                            "up": [bool(float(c) >= float(o)) for c, o in zip(c_s.iloc[-n_p:], o_s.iloc[-n_p:])],
-                        },
+                        "chart": chart_obj,
                     }
+
+                    # 同步重算今日完整四條件、VWAP、POC 與深度文字拆解（達標指標優勢、關鍵缺口、實戰策略）
+                    p_use = dict(eval_params)
+                    if "興櫃" in m_lbl:
+                        p_use["min_amount_wan"] = 500.0
+                    _, res = core.evaluate_single_stock(sub, p_use, force_report=True)
+                    if res:
+                        row_obj = {"股票代碼": code, "股票名稱": nm, "市場別": m_lbl}
+                        row_obj.update(res)
+                        reeval_rows.append(row_obj)
                 except Exception:
                     continue
+
+            # 一次補齊最新三大法人買賣超、法人20日成本、個股資券變化與日週轉率
+            if reeval_rows:
+                core.enrich_rows_with_insti(reeval_rows)
+                for r_obj in reeval_rows:
+                    c_code = r_obj["股票代碼"]
+                    if c_code in hist_map:
+                        hist_map[c_code]["latest_row"] = _strip_internal(r_obj)
+                print(f"✅ 已為 {len(reeval_rows)} 檔歷史自選追蹤股重算最新當日健檢報告與法人／資券成本！")
         except Exception as ex:
             print(f"⚠️ 更新歷史追蹤檔時發生異常：{ex}")
 
