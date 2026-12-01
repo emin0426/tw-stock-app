@@ -2099,9 +2099,19 @@ else:
     )
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner=False)
 def load_premarket_daily_cached():
-    """優先讀取本機 daily_cache/premarket_daily.json，次之讀取 GitHub Raw 雲端盤前狀態檔"""
+    """優先直連讀取 GitHub Raw 最新盤前狀態檔（避免 Streamlit 容器本機檔停留在 05:30 舊版），連線失敗才退回本機檔"""
+    try:
+        ssl_ctx = ssl._create_unverified_context()
+        url = f"https://raw.githubusercontent.com/emin0426/tw-stock-app/main/daily_cache/premarket_daily.json?t={int(time.time())}"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8, context=ssl_ctx) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and data.get("date"):
+                return data
+    except Exception:
+        pass
     local_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "daily_cache", "premarket_daily.json")
     if os.path.exists(local_p):
         try:
@@ -2109,14 +2119,7 @@ def load_premarket_daily_cached():
                 return json.load(f)
         except Exception:
             pass
-    try:
-        ssl_ctx = ssl._create_unverified_context()
-        url = f"https://raw.githubusercontent.com/emin0426/tw-stock-app/main/daily_cache/premarket_daily.json?t={int(time.time())}"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=8, context=ssl_ctx) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="ignore"))
-    except Exception:
-        return None
+    return None
 
 
 # 🌅 盤前自動分析看板（固定顯示 08:15 完整簡報 & 08:58 終版開盤定案 2 張卡片）

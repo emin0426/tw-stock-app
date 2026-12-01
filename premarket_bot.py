@@ -493,6 +493,12 @@ def run_stage_0530(st, today_d: date):
         "est_open_pts": round(prev_close + base_gap, 1) if prev_close > 0 else 0.0,
     }
     st["last_stage"] = "0530"
+    # 05:30 先產出隔夜初報卡片，避免 05:30~08:15 期間 App 顯示「尚未偵測到」；08:15 時自動升級覆蓋為完整校正版
+    preview_c15 = build_card_0815(st)
+    mmdd = st["date"][5:].replace("-", "/")
+    preview_c15["title"] = f"盤前初報 {mmdd} 05:30（待 08:15 亞股校正）"
+    preview_c15["asia_line"] = "等待 08:15 日韓股與美股電子盤開盤校正"
+    st["card_0815"] = preview_c15
     save_state(st)
     print(f"✅ [05:30] 靜默存檔完成：隔夜基調={tone} ({score:+d}/5)，來源={gap_source}，初步跳空 {est_low:+d} 至 {est_high:+d} 點")
     return st
