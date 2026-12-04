@@ -1343,6 +1343,71 @@ def generate_deep_breakdown(info, cond_flags, extra_ctx, params):
     }
 
 
+
+def patch_df_with_twse_latest(df, code, market_lbl):
+    """
+    防呆補齊機制：當 Yahoo Finance 對中小型或新上市股（如 7689）漏更新最新一個交易日
+    （或將當日成交量誤填為 0）時，自動直連證交所官方 STOCK_DAY 補齊本月最新收盤日 K。
+    """
+    if "上市" not in str(market_lbl):
+        return df
+    try:
+        exclude_today, today_tw_date = get_market_data_cutoff_info()[:2]
+        expected_max = (today_tw_date - timedelta(days=1)) if exclude_today else today_tw_date
+        if df is not None and not df.empty:
+            tmp_df = df.copy()
+            if isinstance(tmp_df.columns, pd.MultiIndex):
+                tmp_df.columns = [c[0] if isinstance(c, tuple) else c for c in tmp_df.columns]
+            valid_tmp = tmp_df.dropna(subset=["Close", "Volume"])
+            valid_tmp = valid_tmp[valid_tmp["Volume"] > 0]
+            if not valid_tmp.empty:
+                last_yf_d = pd.to_datetime(valid_tmp.index).date[-1]
+                # 若 Yahoo 已經抓到最新日期，直接回傳不浪費額外請求
+                if last_yf_d >= expected_max:
+                    return df
+        else:
+            tmp_df = pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
+
+        ym01 = f"{expected_max.year:04d}{expected_max.month:02d}01"
+        url = f"https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY?date={ym01}&stockNo={code}&response=json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        with urllib.request.urlopen(req, timeout=8, context=ssl._create_unverified_context()) as resp:
+            payload = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        if payload.get("stat") != "OK" or not payload.get("data"):
+            return df
+
+        if isinstance(tmp_df.columns, pd.MultiIndex):
+            tmp_df.columns = [c[0] if isinstance(c, tuple) else c for c in tmp_df.columns]
+        tmp_df = tmp_df[["Open", "High", "Low", "Close", "Volume"]].copy() if all(c in tmp_df.columns for c in ["Open", "High", "Low", "Close", "Volume"]) else pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
+        if not tmp_df.empty:
+            tmp_df.index = pd.to_datetime(tmp_df.index).tz_localize(None)
+
+        added = False
+        for r in payload["data"]:
+            if len(r) < 7:
+                continue
+            parts = str(r[0]).strip().split("/")
+            if len(parts) != 3:
+                continue
+            dt_obj = datetime(int(parts[0]) + 1911, int(parts[1]), int(parts[2]))
+            if exclude_today and dt_obj.date() >= today_tw_date:
+                continue
+            vol_v = _parse_num_str(r[1])
+            o_v, h_v, l_v, c_v = _parse_num_str(r[3]), _parse_num_str(r[4]), _parse_num_str(r[5]), _parse_num_str(r[6])
+            if c_v <= 0 or vol_v <= 0:
+                continue
+            ts = pd.Timestamp(dt_obj)
+            if ts not in tmp_df.index or pd.isna(tmp_df.loc[ts, "Close"]) or float(tmp_df.loc[ts, "Volume"]) <= 0:
+                tmp_df.loc[ts, ["Open", "High", "Low", "Close", "Volume"]] = [o_v, h_v, l_v, c_v, vol_v]
+                added = True
+        if added:
+            tmp_df = tmp_df.sort_index()
+            return tmp_df
+    except Exception:
+        pass
+    return df
+
+
 def evaluate_single_stock(df, params, force_report=False):
     if df is None or df.empty:
         return None, None
@@ -2260,6 +2325,7 @@ with tab1:
                     if df is None or df.empty:
                         st.error(f"無法取得 {code} {name} 的 Yahoo 日 K 資料。")
                         continue
+                    df = patch_df_with_twse_latest(df, code, m_lbl)
                     _, res = evaluate_single_stock(df, params, force_report=True)
                     if res:
                         row = {"股票代碼": code, "股票名稱": name, "市場別": m_lbl}
@@ -2516,3 +2582,21 @@ with tab4:
         )
     else:
         st.warning("尚未偵測到 `core/` 共用核心模組，請確認已將 `core/` 資料夾上傳至專案根目錄。")
+
+try:
+    _qp_fund_focus = str(st.query_params.get("fundamental", "") or "").strip()
+except Exception:
+    _qp_fund_focus = ""
+if _qp_fund_focus:
+    import streamlit.components.v1 as _components
+    _components.html(
+        """<script>
+        (function(){
+          try {
+            const tabs = window.parent.document.querySelectorAll('button[role="tab"]');
+            if (tabs && tabs.length >= 4) { tabs[3].click(); }
+          } catch(e) {}
+        })();
+        </script>""",
+        height=0,
+    )
