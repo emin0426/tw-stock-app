@@ -1,14 +1,14 @@
 {
-  "date": "2026-12-17",
-  "updated_at": "2026-12-17 08:14",
+  "date": "2026-12-18",
+  "updated_at": "2026-12-18 06:00",
   "phase": "Phase 1 (免費開放資料源)",
-  "last_stage": "0815",
+  "last_stage": "0530",
   "part1_overnight": {
-    "fetched_at": "06:05",
+    "fetched_at": "06:00",
     "prev_taiex": {
       "available": true,
-      "date": "2026-12-16",
-      "close": 36866.52
+      "date": "2026-12-17",
+      "close": 38267.23
     },
     "us_holiday": false,
     "us_indices": {
@@ -16,37 +16,37 @@
         "symbol": "^SOX",
         "name": "費城半導體",
         "available": true,
-        "price": 9369.93,
-        "prev_close": 8840.19,
-        "chg_pct": 5.99,
-        "date": "2026-12-16"
+        "price": 10180.03,
+        "prev_close": 9369.93,
+        "chg_pct": 8.65,
+        "date": "2026-12-17"
       },
       "NASDAQ": {
         "symbol": "^IXIC",
         "name": "那斯達克",
         "available": true,
-        "price": 23448.5,
-        "prev_close": 23106.43,
-        "chg_pct": 1.48,
-        "date": "2026-12-16"
+        "price": 24420.18,
+        "prev_close": 23448.5,
+        "chg_pct": 4.14,
+        "date": "2026-12-17"
       },
       "SP500": {
         "symbol": "^GSPC",
         "name": "標普500",
         "available": true,
-        "price": 6974.08,
-        "prev_close": 6893.46,
-        "chg_pct": 1.17,
-        "date": "2026-12-16"
+        "price": 7196.6,
+        "prev_close": 6974.08,
+        "chg_pct": 3.19,
+        "date": "2026-12-17"
       },
       "DJI": {
         "symbol": "^DJI",
         "name": "道瓊工業",
         "available": true,
-        "price": 47916.42,
-        "prev_close": 47713.51,
-        "chg_pct": 0.43,
-        "date": "2026-12-16"
+        "price": 48973.79,
+        "prev_close": 47916.42,
+        "chg_pct": 2.21,
+        "date": "2026-12-17"
       }
     },
     "adrs": {
@@ -54,208 +54,94 @@
         "symbol": "TSM",
         "name": "台積電 ADR",
         "available": true,
-        "price": 333.4,
-        "prev_close": 317.41,
-        "chg_pct": 5.04,
-        "date": "2026-12-16"
+        "price": 357.07,
+        "prev_close": 333.4,
+        "chg_pct": 7.1,
+        "date": "2026-12-17"
       },
       "UMC": {
         "symbol": "UMC",
         "name": "聯電 ADR",
         "available": true,
-        "price": 12.75,
-        "prev_close": 12.03,
-        "chg_pct": 5.99,
-        "date": "2026-12-16"
+        "price": 13.68,
+        "prev_close": 12.75,
+        "chg_pct": 7.29,
+        "date": "2026-12-17"
       },
       "ASX": {
         "symbol": "ASX",
         "name": "日月光 ADR",
         "available": true,
-        "price": 31.12,
-        "prev_close": 28.81,
-        "chg_pct": 8.02,
-        "date": "2026-12-16"
+        "price": 33.84,
+        "prev_close": 31.12,
+        "chg_pct": 8.74,
+        "date": "2026-12-17"
       }
     },
     "txf_night": {
       "available": true,
-      "date": "20261215",
+      "date": "20261216",
       "session": "盤後",
       "contract_month": "202612",
-      "close": 36630.0,
-      "chg_pts": -474.0,
+      "close": 35788.0,
+      "chg_pts": -196.0,
       "chg_pct": 0.0,
       "is_fresh": false
     },
     "foreign_oi": {
       "available": true,
-      "date": "2026-12-16",
-      "net_oi": -99571,
-      "day_chg": -8472
+      "date": "2026-12-17",
+      "net_oi": -101935,
+      "day_chg": -2409
     },
     "margin_prev": {
       "available": true,
-      "date": "2026-12-16",
-      "amt_yi": 4196.47,
-      "chg_yi": 16.01
+      "date": "2026-12-17",
+      "amt_yi": 4245.27,
+      "chg_yi": 48.79
     },
     "ex_dividend": {
-      "count": 7,
+      "count": 2,
       "stocks": [
         {
-          "code": "00710B",
-          "name": "復華彭博非投等債",
-          "cash_div": 0.39
+          "code": "00728",
+          "name": "第一金工業30",
+          "cash_div": 2.71
         },
         {
-          "code": "00711B",
-          "name": "復華彭博新興債",
-          "cash_div": 0.2
-        },
-        {
-          "code": "00712",
-          "name": "復華富時不動產",
-          "cash_div": 0.2
-        },
-        {
-          "code": "00929",
-          "name": "復華台灣科技優息",
-          "cash_div": 0.38
-        },
-        {
-          "code": "01010T",
-          "name": "京城樂富R1",
-          "cash_div": 0.09
-        },
-        {
-          "code": "3040",
-          "name": "遠見",
-          "cash_div": 3.5
-        },
-        {
-          "code": "8070",
-          "name": "長華*",
-          "cash_div": 0.8
+          "code": "00918",
+          "name": "大華優利高填息30",
+          "cash_div": 1.55
         }
       ],
-      "est_evap_pts": 0.8
+      "est_evap_pts": 0.6
     },
-    "weighted_us_pct": 3.06,
-    "model_overnight_pct": 4.05,
+    "weighted_us_pct": 5.46,
+    "model_overnight_pct": 6.28,
     "overnight_score": 4,
     "overnight_tone": "偏多",
     "gap_source": "美股加權＋台積電ADR多因子模型",
-    "base_gap_pts": 1492,
-    "est_gap_low": 1447,
-    "est_gap_high": 1537,
-    "est_open_pts": 38358.5
+    "base_gap_pts": 2403,
+    "est_gap_low": 2358,
+    "est_gap_high": 2448,
+    "est_open_pts": 40670.2
   },
-  "part2_asia_0815": {
-    "fetched_at": "08:14",
-    "quotes": {
-      "N225": {
-        "symbol": "^N225",
-        "name": "日經225",
-        "available": true,
-        "price": 58198.21,
-        "prev_close": 58683.56,
-        "chg_pct": -0.83,
-        "date": "2026-12-15"
-      },
-      "KOSPI": {
-        "symbol": "^KS11",
-        "name": "韓國KOSPI",
-        "available": true,
-        "price": 5010.04,
-        "prev_close": 5131.24,
-        "chg_pct": -2.36,
-        "date": "2026-12-15"
-      },
-      "SAMSUNG": {
-        "symbol": "005930.KS",
-        "name": "三星電子",
-        "available": true,
-        "price": 174000.0,
-        "prev_close": 171700.0,
-        "chg_pct": 1.34,
-        "date": "2026-12-16"
-      },
-      "HYNIX": {
-        "symbol": "000660.KS",
-        "name": "SK海力士",
-        "available": true,
-        "price": 1176000.0,
-        "prev_close": 1155000.0,
-        "chg_pct": 1.82,
-        "date": "2026-12-16"
-      },
-      "NQ": {
-        "symbol": "NQ=F",
-        "name": "小那斯達克電子盤",
-        "available": true,
-        "price": 26584.25,
-        "prev_close": 25748.5,
-        "chg_pct": 3.25,
-        "date": "2026-12-16"
-      },
-      "ES": {
-        "symbol": "ES=F",
-        "name": "小標普電子盤",
-        "available": true,
-        "price": 7046.75,
-        "prev_close": 6899.0,
-        "chg_pct": 2.14,
-        "date": "2026-12-16"
-      },
-      "DXY": {
-        "symbol": "DX-Y.NYB",
-        "name": "美元指數",
-        "available": true,
-        "price": 105.72,
-        "prev_close": 105.92,
-        "chg_pct": -0.19,
-        "date": "2026-12-15"
-      },
-      "US10Y": {
-        "symbol": "^TNX",
-        "name": "美債10年殖利率",
-        "available": true,
-        "price": 4.89,
-        "prev_close": 4.84,
-        "chg_pct": 1.03,
-        "date": "2026-12-16"
-      }
-    },
-    "asia_live_pct": 0.55,
-    "blended_pct": 1.77,
-    "divergence_flag": "BEAR_DIVERGENCE",
-    "divergence_tag": "⚠️ 利多出盡警戒（美股收紅但亞股/電子盤翻黑）",
-    "final_score": 2,
-    "final_tone": "偏多",
-    "est_gap_low": 592,
-    "est_gap_high": 712,
-    "semi_analysis": "費半 (+5.99%) 與台積電 ADR (+5.04%) 雙雙轉強，搭配三星 +1.34% / 海力士 +1.82%，有利台股電子權值股開盤領攻。",
-    "chip_analysis": "外資台指期淨空單高達 -99,571 口，避險心態偏重，反彈遇壓時易出現期現貨同步調節；前日融資變動溫和 (+16.0 億)。",
-    "macro_analysis": "美元指數 105.72 (-0.19%)、美債10Y殖利率 4.89% (+1.03%)（美元與美債殖利率走跌通常有利外資資金回流新興亞股）。",
-    "calc_method_note": "採「隔夜美股/ADR (+4.05%) 與 08:15 日韓股/電子盤 (+0.55%) 加權合成 (+1.77%)」估算（前收 36,867 點）",
-    "scenario_note": "⚠️ 利多出盡警戒！隔夜美股雖收紅，但 08:15 韓股與美股電子盤轉弱，開高後切勿急追，留意 09:05～09:15 是否量縮或開高走低。"
-  },
+  "part2_asia_0815": {},
   "part3_futures_0848": {},
   "part4_auction_0858": {},
   "card_0815": {
-    "title": "盤前總覽 12/17 08:15",
+    "title": "盤前初報 12/18 05:30（待 08:15 亞股校正）",
     "tone": "偏多",
-    "score": 2,
-    "divergence_flag": "BEAR_DIVERGENCE",
-    "divergence_tag": "⚠️ 利多出盡警戒（美股收紅但亞股/電子盤翻黑）",
-    "us_line": "費半 +5.99%、NASDAQ +1.48%、S&P500 +1.17%、台積電ADR +5.04%",
-    "chip_line": "期交所夜盤尚未換日（暫不採計舊值，改用國際盤模型）｜外資期貨淨部位 -99,571 口（單日 -8,472 口）｜今日除息扣點 -0.8 點",
-    "asia_line": "日經 -0.83%、韓股 -2.36%、小那電子盤 +3.25%（⚠️ 利多出盡警戒（美股收紅但亞股/電子盤翻黑））",
-    "est_gap_text": "跳空開高約 +592 至 +712 點（預估開盤約 37,459～37,579 點）",
-    "scenario": "費半 (+5.99%) 與台積電 ADR (+5.04%) 雙雙轉強，搭配三星 +1.34% / 海力士 +1.82%，有利台股電子權值股開盤領攻。 外資台指期淨空單高達 -99,571 口，避險心態偏重，反彈遇壓時易出現期現貨同步調節；前日融資變動溫和 (+16.0 億)。 ⚠️ 利多出盡警戒！隔夜美股雖收紅，但 08:15 韓股與美股電子盤轉弱，開高後切勿急追，留意 09:05～09:15 是否量縮或開高走低。",
-    "line_text": "【盤前總覽 12/17 08:15】\n▶ 盤前基調：偏多（綜合評分 +2 / 5）\n▶ 預估開盤：跳空開高約 +592 至 +712 點（預估開盤約 37,459～37,579 點）\n\n【一、國際盤與半導體連動】\n• 美股與 ADR：費半 +5.99%、NASDAQ +1.48%、S&P500 +1.17%、台積電ADR +5.04%\n• 08:15 亞股與電子盤：日經 -0.83%、韓股 -2.36%、小那電子盤 +3.25%（⚠️ 利多出盡警戒（美股收紅但亞股/電子盤翻黑））\n• 盤勢解讀：費半 (+5.99%) 與台積電 ADR (+5.04%) 雙雙轉強，搭配三星 +1.34% / 海力士 +1.82%，有利台股電子權值股開盤領攻。\n\n【二、籌碼與總經溫度計】\n• 期貨與籌碼：期交所夜盤尚未換日（暫不採計舊值，改用國際盤模型）｜外資期貨淨部位 -99,571 口（單日 -8,472 口）｜前日融資 4,196.5 億（+16.0 億）｜今日除息扣點 -0.8 點\n• 籌碼解讀：外資台指期淨空單高達 -99,571 口，避險心態偏重，反彈遇壓時易出現期現貨同步調節；前日融資變動溫和 (+16.0 億)。\n• 匯債動向：美元指數 105.72 (-0.19%)、美債10Y殖利率 4.89% (+1.03%)（美元與美債殖利率走跌通常有利外資資金回流新興亞股）。\n\n【三、今日開盤觀察劇本】\n• ⚠️ 利多出盡警戒！隔夜美股雖收紅，但 08:15 韓股與美股電子盤轉弱，開高後切勿急追，留意 09:05～09:15 是否量縮或開高走低。\n• 估算依據：採「隔夜美股/ADR (+4.05%) 與 08:15 日韓股/電子盤 (+0.55%) 加權合成 (+1.77%)」估算（前收 36,867 點）",
-    "updated_at": "08:14"
+    "score": 4,
+    "divergence_flag": "ALIGNED",
+    "divergence_tag": "同向無背離",
+    "us_line": "費半 +8.65%、NASDAQ +4.14%、S&P500 +3.19%、台積電ADR +7.10%",
+    "chip_line": "期交所夜盤尚未換日（暫不採計舊值，改用國際盤模型）｜外資期貨淨部位 -101,935 口（單日 -2,409 口）｜今日除息扣點 -0.6 點",
+    "asia_line": "等待 08:15 日韓股與美股電子盤開盤校正",
+    "est_gap_text": "跳空開高約 +2358 至 +2448 點（預估開盤約 40,625～40,715 點）",
+    "scenario": "  開盤後盯緊前 15 分鐘預估量是否大於五日均量，以及權值股是否守穩開盤價。",
+    "line_text": "【盤前總覽 12/18 08:15】\n▶ 盤前基調：偏多（綜合評分 +4 / 5）\n▶ 預估開盤：跳空開高約 +2358 至 +2448 點（預估開盤約 40,625～40,715 點）\n\n【一、國際盤與半導體連動】\n• 美股與 ADR：費半 +8.65%、NASDAQ +4.14%、S&P500 +3.19%、台積電ADR +7.10%\n• 08:15 亞股與電子盤：日經 無資料、韓股 無資料、小那電子盤 無資料（同向無背離）\n• 盤勢解讀：\n\n【二、籌碼與總經溫度計】\n• 期貨與籌碼：期交所夜盤尚未換日（暫不採計舊值，改用國際盤模型）｜外資期貨淨部位 -101,935 口（單日 -2,409 口）｜前日融資 4,245.3 億（+48.8 億）｜今日除息扣點 -0.6 點\n• 籌碼解讀：\n• 匯債動向：\n\n【三、今日開盤觀察劇本】\n• 開盤後盯緊前 15 分鐘預估量是否大於五日均量，以及權值股是否守穩開盤價。\n• 估算依據：",
+    "updated_at": "06:00"
   },
   "card_0858": null
 }
