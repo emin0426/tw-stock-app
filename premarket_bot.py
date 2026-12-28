@@ -21,7 +21,9 @@ import csv
 import io
 import json
 import os
+import smtplib
 import ssl
+from email.message import EmailMessage
 import time
 import urllib.parse
 import urllib.request
@@ -1029,6 +1031,32 @@ def detect_auto_stage(now_tw: datetime):
     return "0858"
 
 
+def send_gmail_cache(subject: str, body: str, dry_run: bool = False) -> bool:
+    """透過 Gmail SMTP 自動寄送盤前摘要給自己（供 Gemini @tw-stock-analyst 技能直接讀取）"""
+    if dry_run:
+        print(f"📧 [DRY-RUN] Gmail 主旨：{subject}")
+        return True
+    gmail_user = (os.environ.get("GMAIL_USER") or "").strip()
+    gmail_pw = (os.environ.get("GMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    if not gmail_user or not gmail_pw:
+        print("ℹ️ 未設定 GMAIL_USER / GMAIL_APP_PASSWORD，略過 Gmail 盤前快取寄信。")
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = gmail_user
+    msg["To"] = gmail_user
+    msg.set_content(body, charset="utf-8")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
+            smtp.login(gmail_user, gmail_pw)
+            smtp.send_message(msg)
+        print(f"📧 已成功寄送 Gmail 盤前快取摘要：{subject}")
+        return True
+    except Exception as ex:
+        print(f"⚠️ Gmail 盤前快取寄信失敗（不影響 LINE 推播與存檔）：{ex}")
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser(description="台股選股雷達 — 盤前自動分析與 LINE 推播機器人")
     parser.add_argument("--stage", choices=["0530", "0815", "0848", "0858", "margin", "auto"], default="auto")
@@ -1059,6 +1087,11 @@ def main():
         st = run_stage_0815(st, today_d)
         if args.push_line or args.dry_run:
             push_line_message(st["card_0815"]["line_text"], dry_run=args.dry_run)
+        send_gmail_cache(
+            subject=f"[台股盤前快取] {today_iso} 08:15 盤前摘要",
+            body=f"資料日期：{today_iso}\n\n{st['card_0815']['line_text']}",
+            dry_run=args.dry_run,
+        )
     elif stage == "0848":
         st, alert_text = run_stage_0848(st, today_d)
         if alert_text and (args.push_line or args.dry_run):
