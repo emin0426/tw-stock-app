@@ -1,9 +1,9 @@
 {
   "mode": "emerging",
-  "data_date": "2026-12-24",
-  "generated_at": "2026-12-25 23:06",
-  "valid_cnt": 376,
-  "total": 376,
+  "data_date": "2026-12-28",
+  "generated_at": "2026-12-29 02:07",
+  "valid_cnt": 373,
+  "total": 374,
   "full_sorted": [],
   "near_top": [],
   "source": "daily_precomputed"

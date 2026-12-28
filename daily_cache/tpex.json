@@ -1,9 +1,9 @@
 {
   "mode": "tpex",
-  "data_date": "2026-12-24",
-  "generated_at": "2026-12-25 23:05",
-  "valid_cnt": 903,
-  "total": 903,
+  "data_date": "2026-12-28",
+  "generated_at": "2026-12-29 02:07",
+  "valid_cnt": 906,
+  "total": 906,
   "full_sorted": [],
   "near_top": [],
   "source": "daily_precomputed"
